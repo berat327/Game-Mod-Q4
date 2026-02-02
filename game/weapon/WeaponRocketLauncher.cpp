@@ -151,15 +151,15 @@ void rvWeaponRocketLauncher::Think ( void ) {
 		return;
 	}
 	
-	if ( !wsfl.zoom ) {
+	if( false ){	//if ( !wsfl.zoom ) {	//only runs of zoomed in
 		if ( guideEffect ) {
 			guideEffect->Stop();
 			guideEffect = NULL;
 		}
-
-		for ( i = guideEnts.Num() - 1; i >= 0; i -- ) {
+	
+		for ( i = guideEnts.Num() - 1; i >= 0; i -- ) {//loops though all guided entities
 			idGuidedProjectile* proj = static_cast<idGuidedProjectile*>(guideEnts[i].GetEntity());
-			if ( !proj || proj->IsHidden ( ) ) {
+			if ( !proj || proj->IsHidden ( ) ) {//if the projectile does not exist or IsHidden remove it from guideEnts
 				guideEnts.RemoveIndex ( i );
 				continue;
 			}
@@ -194,7 +194,7 @@ void rvWeaponRocketLauncher::Think ( void ) {
 		if ( proj->GetGuideType ( ) == idGuidedProjectile::GUIDE_NONE ) {
 			proj->SetSpeed ( guideSpeedSlow, (proj->GetSpeed ( ) - guideSpeedSlow) / (guideSpeedFast - guideSpeedSlow) * guideAccelTime );
 		}
-		proj->GuideTo ( tr.endpos );				
+		proj->GuideTo ( playerViewOrigin );	//( tr.endpos );				
 	}
 	
 	if ( !guideEffect ) {
@@ -408,9 +408,10 @@ stateResult_t rvWeaponRocketLauncher::State_Idle( const stateParms_t& parms ) {
 		STAGE_INIT,
 		STAGE_WAIT,
 	};	
+
 	switch ( parms.stage ) {
 		case STAGE_INIT:
-			if ( !AmmoAvailable ( ) ) {
+			if ( !AmmoAvailable ( ) ) {	//sets the status based on the avilability of ammo
 				SetStatus ( WP_OUTOFAMMO );
 			} else {
 				SetStatus ( WP_READY );
@@ -446,7 +447,7 @@ stateResult_t rvWeaponRocketLauncher::State_Fire ( const stateParms_t& parms ) {
 	switch ( parms.stage ) {
 		case STAGE_INIT:
 			nextAttackTime = gameLocal.time + (fireRate * owner->PowerUpModifier ( PMOD_FIRERATE ));		
-			Attack ( false, 1, spread, 0, 1.0f );
+			Attack ( false, 5, 30, 0, 1.0f );
 			PlayAnim ( ANIMCHANNEL_LEGS, "fire", parms.blendFrames );	
 			return SRESULT_STAGE ( STAGE_WAIT );
 	
