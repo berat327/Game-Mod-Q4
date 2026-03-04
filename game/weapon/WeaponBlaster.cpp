@@ -4,6 +4,10 @@
 #include "../Game_local.h"
 #include "../Weapon.h"
 
+#ifndef __GAME_PROJECTILE_H__
+#include "../Projectile.h"
+#endif
+
 #define BLASTER_SPARM_CHARGEGLOW		6
 
 class rvWeaponBlaster : public rvWeapon {
@@ -14,6 +18,7 @@ public:
 	rvWeaponBlaster ( void );
 
 	virtual void		Spawn				( void );
+	virtual void			Think(void);
 	void				Save				( idSaveGame *savefile ) const;
 	void				Restore				( idRestoreGame *savefile );
 	void				PreSave		( void );
@@ -24,6 +29,14 @@ protected:
 	bool				UpdateAttack		( void );
 	bool				UpdateFlashlight	( void );
 	void				Flashlight			( bool on );
+
+	idList< idEntityPtr<idEntity> >		guideEnts;
+	float								guideSpeedSlow;
+	float								guideSpeedFast;
+	float								guideRange;
+	float								guideAccelTime;
+
+	virtual void			OnLaunchProjectile(idProjectile* proj);
 
 private:
 
@@ -53,6 +66,70 @@ rvWeaponBlaster::rvWeaponBlaster
 ================
 */
 rvWeaponBlaster::rvWeaponBlaster ( void ) {
+}
+
+/*
+================
+rvWeaponRocketLauncher::Think
+================
+*/
+void rvWeaponBlaster::Think(void) {
+	trace_t	tr;
+	int		i;
+
+	
+	rvWeapon::Think();
+
+	// IF no guide range is set then we dont have the mod yet	
+	if (!guideRange) {
+		return;
+	}
+
+	
+
+	// Cast a ray out to the lock range
+// RAVEN BEGIN
+// ddynerman: multiple clip worlds
+	gameLocal.TracePoint(owner, tr,
+		playerViewOrigin,
+		playerViewOrigin + playerViewAxis[0] * guideRange,
+		MASK_SHOT_RENDERMODEL, owner);
+	// RAVEN END
+
+	for (i = guideEnts.Num() - 1; i >= 0; i--) {
+		idGuidedProjectile* proj = static_cast<idGuidedProjectile*>(guideEnts[i].GetEntity());
+		if (!proj || proj->IsHidden()) {
+			guideEnts.RemoveIndex(i);
+			continue;
+		}
+
+		
+		proj->GuideTo(tr.endpos);
+	}
+
+	
+
+	
+}
+
+
+/*
+================
+rvWeaponRocketLauncher::OnLaunchProjectile
+================
+*/
+void rvWeaponBlaster::OnLaunchProjectile(idProjectile* proj) {
+	rvWeapon::OnLaunchProjectile(proj);
+
+	// Double check that its actually a guided projectile
+	if (!proj || !proj->IsType(idGuidedProjectile::GetClassType())) {
+		return;
+	}
+
+	// Launch the projectile
+	idEntityPtr<idEntity> ptr;
+	ptr = proj;
+	guideEnts.Append(ptr);
 }
 
 /*
@@ -146,6 +223,8 @@ rvWeaponBlaster::Spawn
 ================
 */
 void rvWeaponBlaster::Spawn ( void ) {
+	spawnArgs.GetFloat("lockRange", "0", guideRange);
+
 	viewModel->SetShaderParm ( BLASTER_SPARM_CHARGEGLOW, 0 );
 	SetState ( "Raise", 0 );
 	
